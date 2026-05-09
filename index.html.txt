@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<title>Cirholy Collaborative Ventures</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════
+   RESET & DESIGN TOKENS
+══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy:      #002855;
+  --navy-lt:   #1a4a7a;
+  --gold:      #C8940E;
+  --gold-lt:   #FFF8E1;
+  --green:     #1b5e20;
+  --red:       #b71c1c;
+  --bg-page:   #F5F7FA;
+  --bg-white:  #FFFFFF;
+  --bg-soft:   #EEF1F6;
+  --text:      #1a2332;
+  --muted:     #6b7a90;
+  --border:    #D5DCE8;
+  --radius:    14px;
+  --shadow:    0 4px 20px rgba(0,40,85,0.09);
+  --shadow-sm: 0 2px 8px rgba(0,40,85,0.06);
+  --header-h:  56px;
+  --page-px:   16px;
+}
+
+/* ── FIX: Chrome mobile horizontal scroll ─────────────────────────────────
+   Both html AND body must be clamped. Chrome on Android doesn't always
+   inherit overflow-x:hidden from body alone. Setting it on html as well,
+   combined with max-width:100vw, prevents any child from expanding the
+   page width and causing horizontal scroll. */
+html {
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  font-size: 16px;
+  overflow-x: hidden;          /* ← was already here */
+  max-width: 100%;
+  width: 100%;                 /* ← new: explicit width clamp on html root */
+}
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg-page);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+  /* ── NEW: belt-and-suspenders for Chrome Android ── */
+  position: relative;          /* establishes a containing block so % widths resolve correctly */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 16px;
+  line-height: 1.5;
+}
+/* Every element is already capped; this forces them to respect the body width */
+* { max-width: 100%; box-sizing: border-box; }
+/* Chrome on Android can let table/scroll-area children blow out width.
+   Make sure even overflowing wrappers don't push the root. */
+.scroll-area { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+input, select, textarea { max-width: 100% !important; }
+
+/* ══════════ SITE HEADER ══════════ */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: var(--navy);
+  border-bottom: 3px solid var(--gold);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--page-px); height: var(--header-h);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  /* ── FIX: prevent header itself from overflowing on Chrome ── */
+  width: 100%;
+  max-width: 100vw;
+}
+.site-logo { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; }
+.site-logo img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; flex-shrink: 0; }
+.logo-name { font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: 0.4px; white-space: nowrap; display: block; }
+.logo-sub  { font-size: 8px; color: rgba(255,255,255,0.5); letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; display: block; }
+
+#headerUser {
+  display: none; align-items: center; gap: 7px;
+  background: rgba(200,148,14,0.15); border: 1px solid rgba(200,148,14,0.3);
+  border-radius: 100px; padding: 4px 12px 4px 4px;
+  cursor: pointer; flex-shrink: 0; max-width: 180px;
+}
+#headerUser .avatar { width: 28px; height: 28px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--navy); flex-shrink: 0; }
+#headerUser .uname  { font-size: 11px; font-weight: 600; color: white; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ══════════ PAGE WRAPPER & VIEWS ══════════ */
+.page-wrapper {
+  padding-top: var(--header-h);
+  min-height: 100vh;
+  width: 100%;
+  /* ── FIX: explicit overflow clamp so Chrome doesn't scroll horizontally ── */
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+.view { display: none; width: 100%; }
+.view.active { display: block; }
+
+/* ══════════ HOME ══════════ */
+#vHome { background: var(--bg-page); }
+
+.hero {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 40px var(--page-px) 36px;
+  position: relative; overflow: hidden; width: 100%;
+  background: linear-gradient(160deg, var(--navy) 0%, #1a4a7a 50%, #d4e4f7 100%);
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(200,148,14,0.2) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(22px, 7vw, 36px); font-weight: 900; color: white; line-height: 1.2; width: 100%; max-width: 360px; text-align: center; position: relative; z-index: 1; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.hero h1 span { color: var(--gold); display: block; }
+.hero-tagline { font-size: 13px; color: rgba(255,255,255,0.7); margin: 10px 0 28px; letter-spacing: 2px; text-transform: uppercase; font-weight: 400; position: relative; z-index: 1; }
+.hero-actions { display: flex; flex-direction: column; gap: 11px; width: 100%; max-width: 440px; position: relative; z-index: 1; }
+
+.hero-card {
+  background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.22); border-radius: var(--radius);
+  padding: 16px 14px; cursor: pointer; transition: all 0.2s; text-align: center; width: 100%;
+  -webkit-tap-highlight-color: transparent; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.hero-card:active { transform: scale(0.97); }
+.hero-card .hc-icon  { font-size: 24px; margin-bottom: 7px; display: block; }
+.hero-card .hc-title { font-size: 13px; font-weight: 700; color: white; display: block; margin-bottom: 3px; }
+.hero-card .hc-sub   { font-size: 11px; color: rgba(255,255,255,0.55); display: block; line-height: 1.5; }
+
+.hero-card.primary { background: var(--gold); border-color: var(--gold); display: flex; align-items: center; gap: 14px; padding: 18px 20px; text-align: left; }
+.hero-card.primary .hc-icon  { font-size: 28px; margin-bottom: 0; flex-shrink: 0; }
+.hero-card.primary .hc-title { color: var(--navy); font-size: 16px; }
+.hero-card.primary .hc-sub   { color: rgba(0,40,85,0.7); font-size: 13px; }
+
+.hero-card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; width: 100%; }
+
+.home-divider { display: flex; align-items: center; gap: 12px; margin: 30px auto 0; max-width: 440px; width: 100%; position: relative; z-index: 1; }
+.home-divider::before, .home-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.18); }
+.home-divider span { font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+
+.home-features { padding: 32px var(--page-px) 48px; max-width: 560px; margin: 0 auto; width: 100%; background: var(--bg-page); }
+.feature-row   { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+.feature-icon  { width: 42px; height: 42px; border-radius: 12px; background: var(--gold-lt); border: 1px solid rgba(200,148,14,0.3); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+.feature-text h3 { font-size: 16px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+.feature-text p  { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+/* ══════════ INNER PAGES ══════════ */
+.inner-page { width: 100%; max-width: 620px; margin: 0 auto; padding: 22px var(--page-px) 48px; }
+.back-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; cursor: pointer; width: fit-content; -webkit-tap-highlight-color: transparent; }
+.back-arrow { width: 32px; height: 32px; background: var(--bg-white); border: 1.5px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--navy); box-shadow: var(--shadow-sm); flex-shrink: 0; }
+.back-nav:active .back-arrow { background: var(--navy); color: white; }
+.back-nav > span { font-size: 12px; font-weight: 600; color: var(--navy); }
+
+.page-title { margin-bottom: 20px; }
+.pt-label   { font-size: 10px; color: var(--gold); font-weight: 700; letter-spacing: 3px; text-transform: uppercase; display: block; margin-bottom: 5px; }
+.page-title h2 { font-family: 'Playfair Display', serif; font-size: clamp(20px, 5.5vw, 26px); font-weight: 700; color: var(--navy); line-height: 1.2; }
+.page-title p  { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.6; }
+
+.panel        { background: var(--bg-white); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; margin-bottom: 14px; width: 100%; }
+.panel-header { background: var(--navy); padding: 13px 18px; display: flex; align-items: center; gap: 10px; }
+.panel-header h3 { font-size: 12px; font-weight: 700; color: white; letter-spacing: 0.5px; text-transform: uppercase; }
+.ph-icon      { font-size: 17px; }
+.panel-body   { padding: 18px; }
+
+/* ══════════ FORM ELEMENTS ══════════ */
+.field-label { font-size: 10px; font-weight: 700; color: var(--navy); display: block; margin-bottom: 5px; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+.field-hint  { font-size: 10px; color: var(--muted); margin: -7px 0 10px; display: block; line-height: 1.5; }
+
+input, select, textarea {
+  width: 100%; padding: 13px 14px; margin-bottom: 12px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  font-size: 15px; font-family: 'DM Sans', sans-serif;
+  outline: none; transition: border-color 0.18s, box-shadow 0.18s;
+  background: var(--bg-white); color: var(--text);
+  -webkit-appearance: none; appearance: none; max-width: 100%; display: block;
+}
+input[type="date"]   { color: var(--text); }
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(0,40,85,0.09); }
+input[readonly] { background: var(--bg-soft); color: var(--muted); cursor: not-allowed; }
+
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236b7a90' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+  padding-right: 36px; background-color: var(--bg-white);
+}
+
+.input-group { position: relative; }
+.eye { position: absolute; right: 14px; top: 14px; cursor: pointer; font-size: 17px; color: var(--muted); -webkit-tap-highlight-color: transparent; }
+.forgot-link { font-size: 12px; color: var(--navy); text-decoration: underline; cursor: pointer; display: block; margin: -5px 0 14px; font-weight: 600; }
+
+/* ══════════ GEO STATUS BANNER ══════════ */
+#geoStatusBanner {
+  display: none;
+  background: #FFF3E0; border: 1.5px solid #FFB300; border-radius: 10px;
+  padding: 10px 14px; margin-bottom: 12px;
+  font-size: 12px; color: #5d4037; font-weight: 600;
+}
+#geoStatusBanner.error { background: #FFEBEE; border-color: var(--red); color: var(--red); }
+
+/* ══════════ BUTTONS ══════════ */
+.btn {
+  width: 100%; padding: 15px 20px; border: none; border-radius: 10px;
+  font-weight: 700; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif;
+  letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px;
+  transition: all 0.18s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+  -webkit-tap-highlight-color: transparent; -webkit-appearance: none; touch-action: manipulation;
+}
+.btn:active { transform: scale(0.975); }
+.btn-p     { background: var(--navy); color: white; }
+.btn-s     { background: var(--green); color: white; }
+.btn-gold  { background: var(--gold); color: var(--navy); }
+.btn-r     { background: var(--red); color: white; }
+.btn-ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--border); }
+.btn-ghost:hover { background: var(--bg-soft); }
+.btn-sm    { width: auto; padding: 10px 16px; font-size: 11px; }
+.btn-icon  { font-size: 15px; line-height: 1; }
+
+/* ══════════ DASHBOARD ══════════ */
+.member-card {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-lt) 100%);
+  border-radius: var(--radius); padding: 20px 16px 16px;
+  position: relative; overflow: hidden; margin-bottom: 14px;
+  box-shadow: var(--shadow); width: 100%;
+}
+.member-card::before { content: ''; position: absolute; top: -24px; right: -24px; width: 100px; height: 100px; background: rgba(200,148,14,0.12); border-radius: 50%; pointer-events: none; }
+.mc-role { display: inline-block; background: rgba(200,148,14,0.2); color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 100px; border: 1px solid rgba(200,148,14,0.3); margin-bottom: 8px; }
+.mc-name { font-family: 'Playfair Display', serif; font-size: clamp(17px, 4.5vw, 22px); font-weight: 700; color: white; margin-bottom: 16px; word-break: break-word; }
+.mc-balances { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+.mc-bal-item { background: rgba(255,255,255,0.10); border-radius: 9px; padding: 10px 6px; text-align: center; min-width: 0; }
+.mc-bal-item.highlight { background: var(--gold); }
+.bal-label { font-size: 8px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255,255,255,0.55); display: block; margin-bottom: 3px; white-space: nowrap; }
+.mc-bal-item.highlight .bal-label { color: rgba(0,40,85,0.65); }
+.bal-val { font-size: 12px; font-weight: 700; color: white; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-bal-item.highlight .bal-val { color: var(--navy); }
+
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; width: 100%; }
+.action-tile { background: var(--bg-white); border-radius: var(--radius); padding: 15px 12px; cursor: pointer; border: 1.5px solid var(--border); box-shadow: var(--shadow-sm); text-align: left; transition: all 0.16s; -webkit-tap-highlight-color: transparent; }
+.action-tile:active { border-color: var(--navy); transform: scale(0.97); }
+.action-tile:hover  { border-color: var(--navy-lt); box-shadow: var(--shadow); }
+.at-icon  { font-size: 21px; display: block; margin-bottom: 7px; }
+.at-label { font-size: 10px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.4px; display: block; }
+.at-sub   { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+
+.guar-alert       { background: #FFFCE6; border: 1.5px solid var(--gold); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; width: 100%; }
+.guar-alert-title { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; color: #5d4037; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.gcard { background: var(--bg-white); border: 1px solid rgba(200,148,14,0.3); border-radius: 10px; padding: 13px; margin-bottom: 10px; font-size: 13px; word-break: break-word; }
+.gcard b { color: var(--navy); }
+
+.officer-section { background: var(--bg-white); border-radius: var(--radius); box-shadow: var(--shadow-sm); border: 1.5px solid var(--border); overflow: hidden; margin-bottom: 14px; width: 100%; }
+.officer-header  { background: var(--bg-soft); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.officer-header span { font-size: 11px; font-weight: 700; color: var(--navy); letter-spacing: 0.8px; text-transform: uppercase; }
+.officer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+.officer-btn { background: var(--bg-soft); border: 1.5px solid var(--border); border-radius: 10px; padding: 13px 8px; cursor: pointer; text-align: center; transition: all 0.18s; font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 700; color: var(--navy); letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.4; display: none; -webkit-tap-highlight-color: transparent; }
+.officer-btn:active, .officer-btn:hover { background: var(--navy); color: white; border-color: var(--navy); }
+.ob-icon { font-size: 20px; display: block; margin-bottom: 5px; }
+
+/* ══════════ REPORTS ══════════ */
+.scroll-area { max-height: 460px; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 14px; }
+table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 11px; }
+thead th { background: var(--navy); color: white; padding: 10px 9px; text-align: left; font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; }
+td { padding: 10px 9px; border-bottom: 1px solid var(--border); vertical-align: top; white-space: nowrap; }
+tr:nth-child(even) td { background: var(--bg-soft); }
+
+/* ══════════ BADGES ══════════ */
+.badge         { display: inline-block; padding: 3px 9px; border-radius: 100px; font-size: 9px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
+.badge-pending  { background: #FFF3E0; color: #e65100; }
+.badge-qualified{ background: #E8F5E9; color: var(--green); }
+.badge-default  { background: #FCE4EC; color: var(--red); }
+.badge-paid-def { background: #EDE7F6; color: #4a148c; }
+
+/* ══════════ INTEREST BOX ══════════ */
+.interest-box { border-radius: 10px; padding: 14px 15px; margin-bottom: 12px; width: 100%; }
+.interest-box.member    { background: #E8F5E9; border: 1.5px solid #a5d6a7; }
+.interest-box.nonmember { background: #FFF3E0; border: 1.5px solid #ffcc80; }
+.interest-box .ib-row   { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+.interest-box .ib-label { color: #555; }
+.interest-box .ib-val   { font-weight: 700; color: var(--navy); }
+.interest-box .ib-rate  { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 100px; display: inline-block; margin-bottom: 8px; }
+.interest-box.member    .ib-rate { background: #C8E6C9; color: var(--green); }
+.interest-box.nonmember .ib-rate { background: #FFE0B2; color: #e65100; }
+.ib-balance { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ccc; }
+.ib-balance .ib-val { font-size: 16px; }
+
+/* ══════════ CCV STATUS ══════════ */
+.ccv-status { font-size: 11px; margin: -8px 0 10px 1px; line-height: 1.5; }
+.ccv-ok  { color: var(--green); }
+.ccv-err { color: #e65100; }
+.ccv-inf { color: var(--muted); }
+
+/* ══════════ FOOTER ══════════ */
+.site-footer { background: var(--navy); padding: 20px var(--page-px); text-align: center; border-top: 3px solid var(--gold); }
+.site-footer p { font-size: 11px; color: rgba(255,255,255,0.4); line-height: 1.7; }
+.site-footer strong { color: var(--gold); }
+
+/* ══════════ TOAST ══════════ */
+#toast { visibility: hidden; min-width: 260px; max-width: calc(100vw - 32px); background: var(--green); color: white; text-align: center; border-radius: 10px; padding: 14px 20px; position: fixed; z-index: 9999; left: 50%; bottom: 24px; transform: translateX(-50%); box-shadow: 0 8px 24px rgba(0,0,0,0.2); font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; word-break: break-word; }
+#toast.show { visibility: visible; animation: fin 0.3s, fout 0.4s 2.6s; }
+@keyframes fin  { from{bottom:8px;opacity:0}  to{bottom:24px;opacity:1} }
+@keyframes fout { from{bottom:24px;opacity:1} to{bottom:8px;opacity:0}  }
+
+/* ══════════ MODAL ══════════ */
+#mOv { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99999; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+#mOv.on { display: flex; }
+#mBx { background: white; border-radius: 16px; padding: 28px 22px 22px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 20px 48px rgba(0,0,0,0.2); border-top: 6px solid var(--gold); animation: popIn 0.22s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes popIn { from{transform:scale(0.85);opacity:0} to{transform:scale(1);opacity:1} }
+#mIc { font-size: 36px; margin-bottom: 8px; }
+#mTi { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--navy); margin: 0 0 8px; font-size: 17px; }
+#mMs { color: #555; font-size: 13px; margin-bottom: 18px; line-height: 1.6; white-space: pre-wrap; }
+.mbts { display: flex; gap: 10px; justify-content: center; }
+.mbts button { min-width: 90px; padding: 12px 16px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: 'DM Sans', sans-serif; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
+#mOk { background: var(--navy); color: white; }
+#mCn { background: var(--bg-soft); color: var(--text); border: 1.5px solid var(--border); }
+
+/* ══════════ LOADER ══════════ */
+#loader { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,40,85,0.90); z-index: 9998; color: white; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; gap: 16px; letter-spacing: 1px; backdrop-filter: blur(4px); }
+.spin { width: 42px; height: 42px; border: 4px solid rgba(255,255,255,0.15); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.75s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loan-card { border-bottom: 1px solid var(--border); padding: 14px 0; font-size: 13px; }
+.loan-card:last-child { border-bottom: none; }
+
+/* ══════════ LOADING SKELETON for report/approval pages ══════════ */
+.skel-wrap { padding: 16px; }
+.skel-line { background: linear-gradient(90deg, var(--bg-soft) 25%, var(--border) 50%, var(--bg-soft) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 6px; margin-bottom: 10px; height: 14px; }
+.skel-line.wide  { width: 90%; }
+.skel-line.med   { width: 60%; }
+.skel-line.short { width: 35%; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ══════════ RESPONSIVE ══════════ */
+@media (min-width: 480px) {
+  :root { --page-px: 24px; }
+  .hero h1 { max-width: 420px; font-size: clamp(24px, 6vw, 36px); }
+  .hero-actions { max-width: 480px; }
+  .officer-btn { font-size: 10px; padding: 14px 10px; }
+}
+@media (min-width: 640px) {
+  :root { --header-h: 64px; }
+  .site-logo img { width: 40px; height: 40px; }
+  .logo-name { font-size: 14px; }
+  .inner-page { padding: 28px 28px 56px; }
+  .action-grid  { grid-template-columns: repeat(4, 1fr); }
+  .officer-grid { grid-template-columns: repeat(3, 1fr); }
+  .hero { padding: 56px var(--page-px) 48px; }
+  .hero-logo { width: 90px; height: 90px; }
+}
+@media (min-width: 900px) {
+  .inner-page { padding: 36px 40px 64px; }
+  .mc-name { font-size: 24px; }
+}
+@media print {
+  .no-print, .site-header, .back-nav, .btn-ghost, .site-footer { display: none !important; }
+  .panel { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spin"></div><span id="loaderMsg">Please wait…</span></div>
+<div id="mOv">
+  <div id="mBx">
+    <div id="mIc">ℹ</div>
+    <h5 id="mTi">Notice</h5>
+    <p id="mMs"></p>
+    <div class="mbts">
+      <button id="mCn" onclick="mRes(false)" style="display:none">Cancel</button>
+      <button id="mOk" onclick="mRes(true)">OK</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- ══════ SITE HEADER ══════ -->
+<header class="site-header">
+  <div class="site-logo" onclick="goHome()">
+    <img src="https://drive.google.com/thumbnail?id=1jE437bLpM7x6pEcLccquv8yQffHYfzzR&sz=w200" alt="Cirholy Logo">
+    <div><span class="logo-name">Cirholy</span><span class="logo-sub">Collaborative Ventures</span></div>
+  </div>
+  <div id="headerUser" onclick="goHome()">
+    <div class="avatar" id="headerInitial">?</div>
+    <span class="uname" id="headerName"></span>
+  </div>
+</header>
+
+<div class="page-wrapper">
+
+<!-- ══════ HOME ══════ -->
+<div id="vHome" class="view">
+  <section class="hero">
+    <img src="https://drive.google.com/thumbnail?id=1jE437bLpM7x6pEcLccquv8yQffHYfzzR&sz=w200" alt="Logo" class="hero-logo no-print" style="width:72px;height:72px;border-radius:50%;border:3px solid var(--gold);margin-bottom:16px;object-fit:cover;">
+    <h1>Welcome to <span>Cirholy Collaborative</span></h1>
+    <p class="hero-tagline">Savings · Loans · Community Growth</p>
+    <div class="hero-actions">
+      <div class="hero-card primary" onclick="go('vLogin')">
+        <span class="hc-icon">🔐</span>
+        <div><span class="hc-title">Member Sign In</span><span class="hc-sub">Access your dashboard, balances &amp; more</span></div>
+      </div>
+      <div class="hero-card-row">
+        <div class="hero-card" onclick="go('vBio')"><span class="hc-icon">📝</span><span class="hc-title">Register</span><span class="hc-sub">Join as a new member</span></div>
+        <div class="hero-card" onclick="go('vLoan', true)"><span class="hc-icon">💼</span><span class="hc-title">Guest Loan</span><span class="hc-sub">Apply without account</span></div>
+      </div>
+    </div>
+    <div class="home-divider"><span>Why Cirholy</span></div>
+  </section>
+  <section class="home-features">
+    <div class="feature-row"><div class="feature-icon">🏦</div><div class="feature-text"><h3>Transparent Savings Tracking</h3><p>Every contribution is recorded and receipted. View your Maggi and Savings balances in real-time from your dashboard.</p></div></div>
+    <div class="feature-row"><div class="feature-icon">📊</div><div class="feature-text"><h3>Structured Loan System</h3><p>Apply for loans with clear repayment terms. Members enjoy a preferential 5% interest rate versus 10% for non-members.</p></div></div>
+    <div class="feature-row"><div class="feature-icon">✅</div><div class="feature-text"><h3>Multi-Level Approval Workflow</h3><p>Guarantor approval, treasurer review, and chairman confirmation — ensuring every decision is secure and verified.</p></div></div>
+    <div class="feature-row"><div class="feature-icon">📩</div><div class="feature-text"><h3>Instant Email Receipts</h3><p>Request a professionally styled statement at any time. Sent directly to your registered email address.</p></div></div>
+  </section>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong><br>Secure &bull; Transparent &bull; Community-Driven<br><span style="font-size:10px;">© 2025 Cirholy Collaborative. All rights reserved.</span></p></footer>
+</div>
+
+<!-- ══════ LOGIN ══════ -->
+<div id="vLogin" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vHome')"><div class="back-arrow">←</div><span>Back to Home</span></div>
+    <div class="page-title"><span class="pt-label">Member Portal</span><h2>Sign In</h2><p>Enter your CCV ID and Security PIN to access your account.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">🔐</span><h3>Secure Login</h3></div>
+      <div class="panel-body">
+        <label class="field-label">CCV ID Number</label>
+        <input type="text" id="lID" placeholder="Your CCV ID" required autocomplete="username">
+        <label class="field-label">Security PIN</label>
+        <div class="input-group">
+          <input type="password" id="lPin" placeholder="Enter PIN" required autocomplete="current-password">
+          <span class="eye" onclick="tgl('lPin')">👁</span>
+        </div>
+        <span class="forgot-link" onclick="doForgot()">Forgot PIN? Click here</span>
+        <button class="btn btn-p" onclick="doLogin()"><span class="btn-icon">🔓</span> Sign In</button>
+      </div>
+    </div>
+    <p style="text-align:center;padding:6px 0 12px;font-size:12px;color:var(--muted);">Don't have an account?</p>
+    <button class="btn btn-s" onclick="go('vBio')"><span class="btn-icon">📝</span> New Member Registration</button>
+    <button class="btn btn-ghost" onclick="go('vLoan', true)"><span class="btn-icon">💼</span> Guest Loan Application</button>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Secure Member Portal</p></footer>
+</div>
+
+<!-- ══════ DASHBOARD ══════ -->
+<div id="vDash" class="view no-print">
+  <div class="inner-page" style="padding-top:18px;">
+    <div class="member-card">
+      <div class="mc-role" id="dTag">MEMBER</div>
+      <div class="mc-name" id="dName">Your Name</div>
+      <div class="mc-balances">
+        <div class="mc-bal-item"><span class="bal-label">Maggi</span><span class="bal-val" id="vMg">₦0</span></div>
+        <div class="mc-bal-item"><span class="bal-label">Savings</span><span class="bal-val" id="vSv">₦0</span></div>
+        <div class="mc-bal-item highlight"><span class="bal-label">Total</span><span class="bal-val" id="vTt">₦0</span></div>
+      </div>
+    </div>
+    <div class="action-grid">
+      <div class="action-tile" onclick="sendStatement()"><span class="at-icon">📩</span><span class="at-label">Email Receipt</span><span class="at-sub">Send to my email</span></div>
+      <div class="action-tile" onclick="go('vLoan', false)"><span class="at-icon">💰</span><span class="at-label">Loan Request</span><span class="at-sub">Apply for a loan</span></div>
+      <!-- FIX: navigate instantly; no loader before go() -->
+      <div class="action-tile" onclick="loadProfile()"><span class="at-icon">👤</span><span class="at-label">My Profile</span><span class="at-sub">Update details</span></div>
+      <div class="action-tile" onclick="doLogout()"><span class="at-icon">🚪</span><span class="at-label">Sign Out</span><span class="at-sub">End session</span></div>
+    </div>
+    <div id="vGuar" style="display:none;" class="guar-alert">
+      <div class="guar-alert-title">⚠️ Guarantor Approval Required</div>
+      <div id="gList"></div>
+    </div>
+    <div id="vAdmin" style="display:none;" class="officer-section">
+      <div class="officer-header"><span>🛠</span><span>Officer Tools</span></div>
+      <div class="officer-grid">
+        <!-- Treasury Entry: already instant (just go()) — unchanged -->
+        <button class="officer-btn" id="bEnt" onclick="go('vEntry')"><span class="ob-icon">💵</span>Treasury Entry</button>
+        <!-- FIX: all buttons below now navigate first, load data after -->
+        <button class="officer-btn" id="bRep" onclick="goRepay()"><span class="ob-icon">🔄</span>Loan Repayment</button>
+        <button class="officer-btn" id="bApp" onclick="goLoans()"><span class="ob-icon">✅</span>Loan Approval</button>
+        <button class="officer-btn" id="bRpt" onclick="goSavRpt()"><span class="ob-icon">📊</span>Savings Summary</button>
+        <button class="officer-btn" id="bLnP" onclick="goLoanRpt()"><span class="ob-icon">📋</span>Loan Requests</button>
+        <button class="officer-btn" id="bRpP" onclick="goRepayRpt()"><span class="ob-icon">📁</span>Repayment Summary</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Member Dashboard</p></footer>
+</div>
+
+<!-- ══════ REPORT ══════ -->
+<div id="vReport" class="view">
+  <div class="inner-page">
+    <div class="back-nav no-print" onclick="go('vDash')"><div class="back-arrow">←</div><span>Back to Dashboard</span></div>
+    <div class="page-title no-print"><span class="pt-label">Reports</span><h2 id="rTit">Summary</h2></div>
+    <div class="panel"><div class="panel-body" style="padding:0;"><div id="rCon" class="scroll-area" style="padding:14px;"></div></div></div>
+    <button class="btn btn-s no-print" onclick="window.print()"><span class="btn-icon">🖨</span> Print Report</button>
+    <button class="btn btn-ghost no-print" onclick="go('vDash')">← Back to Dashboard</button>
+  </div>
+  <footer class="site-footer no-print"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Official Report</p></footer>
+</div>
+
+<!-- ══════ TREASURY ENTRY ══════ -->
+<div id="vEntry" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vDash')"><div class="back-arrow">←</div><span>Back to Dashboard</span></div>
+    <div class="page-title"><span class="pt-label">Officer Tools</span><h2>Treasury Entry</h2><p>Record a member's Maggi and Savings contribution.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">💵</span><h3>New Entry</h3></div>
+      <div class="panel-body">
+        <label class="field-label">CCV ID *</label>
+        <input type="text" id="eCcv" placeholder="Enter CCV to auto-fill name" required oninput="onEntryCCVInput(this.value)" autocomplete="off">
+        <div id="eCcvStatus" class="ccv-status"></div>
+        <label class="field-label">Member Name *</label>
+        <input type="text" id="eNm" placeholder="Auto-filled on CCV match" required>
+        <label class="field-label">Maggi (₦) *</label>
+        <input type="number" id="eMg" placeholder="Maggi amount" required inputmode="numeric">
+        <label class="field-label">Savings (₦) *</label>
+        <input type="number" id="eSv" placeholder="Savings amount" required inputmode="numeric">
+        <button class="btn btn-p" onclick="subEntry()"><span class="btn-icon">💾</span> Save Entry</button>
+        <button class="btn btn-ghost" onclick="go('vDash')">← Cancel</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Treasury</p></footer>
+</div>
+
+<!-- ══════ LOAN REPAYMENT ══════ -->
+<div id="vRepay" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vDash')"><div class="back-arrow">←</div><span>Back to Dashboard</span></div>
+    <div class="page-title"><span class="pt-label">Officer Tools</span><h2>Loan Repayment Entry</h2><p>Record a borrower's repayment instalment with interest calculation.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">🔄</span><h3>Repayment Details</h3></div>
+      <div class="panel-body">
+        <label class="field-label">CCV Number <span style="color:var(--muted);font-weight:400;text-transform:none;">(blank if non-member)</span></label>
+        <input type="text" id="rpCCV" placeholder="Enter CCV to auto-fill name &amp; principal" oninput="onCCVInput(this.value)" autocomplete="off">
+        <div id="rpCCVStatus" class="ccv-status"></div>
+        <label class="field-label">Member / Borrower Name *</label>
+        <input type="text" id="rpNm" placeholder="Auto-filled on CCV match, or enter manually" required onblur="onNameBlur(this.value)">
+        <label class="field-label">Principal Amount Received (₦) *</label>
+        <input type="number" id="rpPrincipal" placeholder="Auto-fetched from loan record" required oninput="recalcInterest()" inputmode="numeric">
+        <span class="field-hint">Original loan amount disbursed. Auto-filled when CCV or name is matched.</span>
+        <div id="rpInterestBox" class="interest-box" style="display:none;">
+          <div id="rpRateTag" class="ib-rate"></div>
+          <div class="ib-row"><span class="ib-label">Principal</span>      <span class="ib-val" id="ibPrincipal"></span></div>
+          <div class="ib-row"><span class="ib-label">Interest</span>       <span class="ib-val" id="ibInterest"></span></div>
+          <div class="ib-row"><span class="ib-label">Total Due</span>      <span class="ib-val" id="ibTotalDue"></span></div>
+          <div class="ib-row"><span class="ib-label">Already Repaid</span> <span class="ib-val" id="ibAlreadyRepaid"></span></div>
+          <div class="ib-balance"><div class="ib-row"><span class="ib-label" style="font-weight:700;">Balance Left After This Payment</span><span class="ib-val" id="ibBalanceLeft" style="font-size:16px;"></span></div></div>
+        </div>
+        <label class="field-label">Month *</label>
+        <select id="rpMon" required>
+          <option value="">-- Select Month --</option>
+          <option>January</option><option>February</option><option>March</option>
+          <option>April</option><option>May</option><option>June</option>
+          <option>July</option><option>August</option><option>September</option>
+          <option>October</option><option>November</option><option>December</option>
+        </select>
+        <label class="field-label">Transaction Date *</label>
+        <input type="date" id="rpDate" required>
+        <label class="field-label">Date Disbursed *</label>
+        <input type="date" id="rpDis" required>
+        <label class="field-label">Period *</label>
+        <input type="text" id="rpPer" placeholder="e.g. Month 1 of 3" required>
+        <label class="field-label">Amount Repaid (₦) *</label>
+        <input type="number" id="rpAmt" placeholder="Enter amount received this time" required oninput="calcBalanceLive()" inputmode="numeric">
+        <label class="field-label">Date Repaid *</label>
+        <input type="date" id="rpDateRepaid" required>
+        <label class="field-label">Balance Left (₦) — auto-calculated</label>
+        <input type="number" id="rpBal" placeholder="Calculated automatically" readonly>
+        <input type="hidden" id="rpTotalDue">
+        <button class="btn btn-p" onclick="subRepay()"><span class="btn-icon">✅</span> Submit Repayment</button>
+        <button class="btn btn-ghost" onclick="go('vDash')">← Cancel</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Loan Repayment</p></footer>
+</div>
+
+<!-- ══════ LOAN APPLICATION ══════ -->
+<div id="vLoan" class="view">
+  <div class="inner-page">
+    <div class="back-nav" id="lBackNav" onclick="go('vHome')"><div class="back-arrow">←</div><span>Back</span></div>
+    <div class="page-title"><span class="pt-label">Financial Services</span><h2>Loan Application</h2><p>Complete all fields. A guarantor with a valid CCV is required.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">💼</span><h3>Application Form</h3></div>
+      <div class="panel-body">
+        <label class="field-label">Applicant Full Name *</label>
+        <input type="text" id="qNm" placeholder="Full legal name" required>
+        <label class="field-label">Purpose of Loan *</label>
+        <input type="text" id="qPur" placeholder="State purpose clearly" required>
+        <label class="field-label">Principal Amount (₦) *</label>
+        <input type="number" id="qAmt" placeholder="Amount requested" oninput="calcLoan()" required inputmode="numeric">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div><label class="field-label">Interest (5%)</label><input type="text" id="qInt" readonly placeholder="Auto-calculated"></div>
+          <div><label class="field-label">Total Repayment</label><input type="text" id="qNet" readonly placeholder="Auto-calculated"></div>
+        </div>
+        <label class="field-label">Loan Duration *</label>
+        <select id="qDur" required><option>1 Month</option><option>2 Months</option><option selected>3 Months</option></select>
+        <div style="background:#EEF4FF;padding:14px;border-radius:10px;margin-bottom:12px;border:1.5px solid #C5D8F5;">
+          <label style="color:#003580;font-size:10px;font-weight:700;display:block;margin-bottom:8px;letter-spacing:1px;text-transform:uppercase;">🏦 Disbursement Bank Details</label>
+          <input type="text" id="qBank" placeholder="Bank Name *" required style="margin-bottom:8px;">
+          <input type="text" id="qAcc"  placeholder="Account Number *" required inputmode="numeric">
+        </div>
+        <label class="field-label">Guarantor CCV ID *</label>
+        <input type="text" id="qGCCV" onchange="fetchG(this.value)" placeholder="Guarantor's CCV ID" required autocomplete="off">
+        <label class="field-label">Guarantor Name</label>
+        <input type="text" id="qGuar" readonly placeholder="Auto-filled after CCV lookup">
+        <label class="field-label">Guarantor Savings</label>
+        <input type="text" id="qGSav" readonly placeholder="Auto-filled after CCV lookup">
+        <label style="font-size:13px;display:flex;align-items:flex-start;gap:10px;margin-top:6px;cursor:pointer;padding:12px;background:var(--bg-soft);border-radius:10px;border:1.5px solid var(--border);">
+          <input type="checkbox" id="qTer" style="width:18px;height:18px;min-width:18px;margin:0;cursor:pointer;margin-top:1px;">
+          <span style="color:var(--text);font-size:13px;line-height:1.5;">I accept all <strong>Terms and Conditions</strong> of Cirholy Collaborative.</span>
+        </label>
+        <div style="height:14px;"></div>
+        <button class="btn btn-s" onclick="subLoan()"><span class="btn-icon">📤</span> Submit Application</button>
+        <button class="btn btn-ghost" id="lBackBtn" onclick="go('vHome')">← Back</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Loan Application</p></footer>
+</div>
+
+<!-- ══════ LOAN APPROVAL ══════ -->
+<div id="vApprove" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vDash')"><div class="back-arrow">←</div><span>Back to Dashboard</span></div>
+    <div class="page-title"><span class="pt-label">Officer Tools</span><h2>Pending Loan Approvals</h2><p>Review and approve or reject submitted loan applications.</p></div>
+    <div class="panel"><div class="panel-body" style="padding:0;"><div id="lCon" style="padding:14px;"></div></div></div>
+    <button class="btn btn-ghost" onclick="go('vDash')">← Back to Dashboard</button>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Loan Approval</p></footer>
+</div>
+
+<!-- ══════ NEW MEMBER REGISTRATION ══════ -->
+<div id="vBio" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vHome')"><div class="back-arrow">←</div><span>Back to Home</span></div>
+    <div class="page-title"><span class="pt-label">Membership</span><h2>New Member Registration</h2><p>All fields marked * are required. Your information is securely stored. A PIN will be assigned by the administrator after review.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">📝</span><h3>Personal Information</h3></div>
+      <div class="panel-body">
+        <label class="field-label">Full Name *</label>
+        <input type="text" id="bNm" placeholder="Your full legal name" required>
+        <label class="field-label">Gender *</label>
+        <select id="bGn" required>
+          <option value="">-- Select Gender --</option>
+          <option>Male</option><option>Female</option>
+        </select>
+        <label class="field-label">Date of Birth *</label>
+        <input type="date" id="bDb" required max="">
+        <label class="field-label">Occupation *</label>
+        <select id="bOc" required>
+          <option value="">-- Select Occupation --</option>
+          <option>Accountant</option><option>Administrator</option><option>Architect</option>
+          <option>Artist / Designer</option><option>Business Owner / Entrepreneur</option>
+          <option>Chef / Caterer</option><option>Civil Servant</option><option>Clergy / Religious Leader</option>
+          <option>Consultant</option><option>Driver / Transporter</option><option>Engineer</option>
+          <option>Farmer / Agriculturist</option><option>Fashion Designer / Tailor</option>
+          <option>Financial Analyst</option><option>Healthcare Worker (Doctor / Nurse / Pharmacist)</option>
+          <option>Human Resources Professional</option><option>IT / Tech Professional</option>
+          <option>Journalist / Media</option><option>Lawyer / Legal Professional</option>
+          <option>Lecturer / Academic</option><option>Logistics / Supply Chain</option>
+          <option>Marketer / Sales Professional</option><option>Mechanic / Technician</option>
+          <option>Military / Police / Security</option><option>NGO / Non-profit Worker</option>
+          <option>Pharmacist</option><option>Politician / Public Official</option>
+          <option>Project Manager</option><option>Real Estate Agent / Developer</option>
+          <option>Retired</option><option>Student</option><option>Teacher / Educator</option>
+          <option>Trader / Merchant</option><option>Unemployed</option><option>Other</option>
+        </select>
+        <label class="field-label">CCV ID *</label>
+        <input type="text" id="bCv" placeholder="Your assigned CCV ID" required autocomplete="off">
+        <label class="field-label">Phone Number *</label>
+        <input type="tel" id="bPh" placeholder="Active phone number" required inputmode="tel">
+        <label class="field-label">Email Address *</label>
+        <input type="email" id="bEm" placeholder="Your email address" required inputmode="email">
+        <div id="geoStatusBanner" style="display:none;"></div>
+        <label class="field-label">State of Residence *</label>
+        <select id="bSt" required onchange="populateLGA('bSt','bLg')">
+          <option value="">-- Loading States… --</option>
+        </select>
+        <label class="field-label">LGA *</label>
+        <select id="bLg" required><option value="">-- Select State first --</option></select>
+        <label class="field-label">Full Address *</label>
+        <textarea id="bAd" placeholder="Your full residential address" required rows="2"></textarea>
+        <label class="field-label">Next of Kin Name *</label>
+        <input type="text" id="bNk" placeholder="Full name of next of kin" required>
+        <label class="field-label">Next of Kin Phone *</label>
+        <input type="tel" id="bNp" placeholder="Next of kin phone number" required inputmode="tel">
+        <label class="field-label">Relationship to Next of Kin *</label>
+        <select id="bRl" required>
+          <option value="">-- Select Relationship --</option>
+          <option>Spouse</option><option>Parent</option><option>Sibling</option><option>Child</option>
+          <option>Aunt / Uncle</option><option>Nephew / Niece</option><option>Grandparent</option>
+          <option>Cousin</option><option>Friend</option><option>Colleague</option><option>Other</option>
+        </select>
+        <label class="field-label">State of Origin *</label>
+        <select id="bS2" required onchange="populateLGA('bS2','bL2')">
+          <option value="">-- Loading States… --</option>
+        </select>
+        <label class="field-label">LGA of Origin *</label>
+        <select id="bL2" required><option value="">-- Select State first --</option></select>
+        <label class="field-label">Introduced By (optional)</label>
+        <input type="text" id="bInCCV" placeholder="Introducer's CCV ID" autocomplete="off" oninput="onIntroducerInput(this.value,'bIn','bInStatus')">
+        <div id="bInStatus" class="ccv-status"></div>
+        <input type="text" id="bIn" placeholder="Introducer name — auto-filled" readonly style="margin-top:-4px;">
+        <div style="height:12px;"></div>
+        <button class="btn btn-s" onclick="subBio()"><span class="btn-icon">✅</span> Submit Registration</button>
+        <button class="btn btn-ghost" onclick="go('vHome')">← Back</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; New Member Registration</p></footer>
+</div>
+
+<!-- ══════ UPDATE PROFILE ══════ -->
+<div id="vUpdate" class="view">
+  <div class="inner-page">
+    <div class="back-nav" onclick="go('vDash')"><div class="back-arrow">←</div><span>Back to Dashboard</span></div>
+    <div class="page-title"><span class="pt-label">Account</span><h2>Update My Profile</h2><p>CCV ID cannot be changed. Update any other details below.</p></div>
+    <div class="panel">
+      <div class="panel-header"><span class="ph-icon">👤</span><h3>Profile Information</h3></div>
+      <div class="panel-body">
+        <label class="field-label">Full Name *</label>
+        <input type="text" id="uNm" placeholder="Full Name" required>
+        <label class="field-label">Gender</label>
+        <select id="uGn">
+          <option value="">-- Select Gender --</option>
+          <option>Male</option><option>Female</option>
+        </select>
+        <label class="field-label">Date of Birth</label>
+        <input type="date" id="uDb" max="">
+        <label class="field-label">Occupation</label>
+        <select id="uOc">
+          <option value="">-- Select Occupation --</option>
+          <option>Accountant</option><option>Administrator</option><option>Architect</option>
+          <option>Artist / Designer</option><option>Business Owner / Entrepreneur</option>
+          <option>Chef / Caterer</option><option>Civil Servant</option><option>Clergy / Religious Leader</option>
+          <option>Consultant</option><option>Driver / Transporter</option><option>Engineer</option>
+          <option>Farmer / Agriculturist</option><option>Fashion Designer / Tailor</option>
+          <option>Financial Analyst</option><option>Healthcare Worker (Doctor / Nurse / Pharmacist)</option>
+          <option>Human Resources Professional</option><option>IT / Tech Professional</option>
+          <option>Journalist / Media</option><option>Lawyer / Legal Professional</option>
+          <option>Lecturer / Academic</option><option>Logistics / Supply Chain</option>
+          <option>Marketer / Sales Professional</option><option>Mechanic / Technician</option>
+          <option>Military / Police / Security</option><option>NGO / Non-profit Worker</option>
+          <option>Pharmacist</option><option>Politician / Public Official</option>
+          <option>Project Manager</option><option>Real Estate Agent / Developer</option>
+          <option>Retired</option><option>Student</option><option>Teacher / Educator</option>
+          <option>Trader / Merchant</option><option>Unemployed</option><option>Other</option>
+        </select>
+        <label class="field-label">Phone Number</label>
+        <input type="tel" id="uPh" placeholder="Phone Number" inputmode="tel">
+        <label class="field-label">Email Address</label>
+        <input type="email" id="uEm" placeholder="Email Address" inputmode="email">
+        <label class="field-label">State of Residence</label>
+        <select id="uSt" onchange="populateLGA('uSt','uLg')">
+          <option value="">-- Loading States… --</option>
+        </select>
+        <label class="field-label">LGA</label>
+        <select id="uLg"><option value="">-- Select State first --</option></select>
+        <label class="field-label">Full Address</label>
+        <textarea id="uAd" placeholder="Full Address" rows="2"></textarea>
+        <label class="field-label">Next of Kin Name</label>
+        <input type="text" id="uNk" placeholder="Next of Kin Name">
+        <label class="field-label">Next of Kin Phone</label>
+        <input type="tel" id="uNp" placeholder="Next of Kin Phone" inputmode="tel">
+        <label class="field-label">State of Origin</label>
+        <select id="uS2" onchange="populateLGA('uS2','uL2')">
+          <option value="">-- Loading States… --</option>
+        </select>
+        <label class="field-label">LGA of Origin</label>
+        <select id="uL2"><option value="">-- Select State first --</option></select>
+        <label class="field-label">Introduced By (optional)</label>
+        <input type="text" id="uInCCV" placeholder="Introducer's CCV ID" autocomplete="off" oninput="onIntroducerInput(this.value,'uIn','uInStatus')">
+        <div id="uInStatus" class="ccv-status"></div>
+        <input type="text" id="uIn" placeholder="Introducer name — auto-filled" readonly style="margin-top:-4px;">
+        <div style="height:12px;"></div>
+        <button class="btn btn-p" onclick="subUpdate()"><span class="btn-icon">💾</span> Save Changes</button>
+        <button class="btn btn-ghost" onclick="go('vDash')">← Cancel</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><p><strong>Cirholy Collaborative Ventures</strong> &bull; Profile</p></footer>
+</div>
+
+</div><!-- end .page-wrapper -->
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════
+//  DATE PICKER MAX (prevent future DOB)
+// ══════════════════════════════════════════════
+(function() {
+  var today = new Date().toISOString().split('T')[0];
+  ['bDb','uDb'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.setAttribute('max', today);
+  });
+})();
+
+// ══════════════════════════════════════════════
+//  GEO DATA
+// ══════════════════════════════════════════════
+var _geo = {};
+var _geoReady = false;
+var _geoAttempts = 0;
+var GEO_MAX_RETRIES = 3;
+
+var STATE_LGA_PAIRS = [
+  { state: 'bSt', lga: 'bLg' },
+  { state: 'bS2', lga: 'bL2' },
+  { state: 'uSt', lga: 'uLg' },
+  { state: 'uS2', lga: 'uL2' }
+];
+
+function loadGeoData() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    showGeoError('State/LGA data could not load: this page must be served from Google Apps Script.');
+    return;
+  }
+  _geoAttempts++;
+  setGeoLoadingPlaceholders();
+  google.script.run
+    .withSuccessHandler(function(rows) {
+      if (!rows || rows.length === 0) {
+        showGeoError('State/LGA data is empty. Check that Geo_References sheet exists with State in col A and LGA in col B.');
+        return;
+      }
+      _geo = {};
+      rows.forEach(function(row) {
+        var state = (row[0] || '').toString().trim();
+        var lga   = (row[1] || '').toString().trim();
+        if (!state || !lga || state.toLowerCase() === 'state') return;
+        if (!_geo[state]) _geo[state] = [];
+        if (_geo[state].indexOf(lga) === -1) _geo[state].push(lga);
+      });
+      if (Object.keys(_geo).length === 0) {
+        showGeoError('No valid State/LGA pairs found. Check column A = State, column B = LGA.');
+        return;
+      }
+      _geoReady = true;
+      hideGeoError();
+      fillAllStateDropdowns();
+    })
+    .withFailureHandler(function(err) {
+      var msg = err && err.message ? err.message : 'Unknown error';
+      if (_geoAttempts < GEO_MAX_RETRIES) {
+        setTimeout(loadGeoData, 1500);
+      } else {
+        showGeoError('Failed to load State/LGA data after ' + GEO_MAX_RETRIES + ' attempts. ' + msg);
+      }
+    })
+    .getGeoReferences();
+}
+
+function setGeoLoadingPlaceholders() {
+  STATE_LGA_PAIRS.forEach(function(pair) {
+    var el = document.getElementById(pair.state);
+    if (el) el.innerHTML = '<option value="">-- Loading States… --</option>';
+  });
+}
+
+function fillAllStateDropdowns() {
+  var sortedStates = Object.keys(_geo).sort();
+  STATE_LGA_PAIRS.forEach(function(pair) {
+    var stEl = document.getElementById(pair.state);
+    if (!stEl) return;
+    var currentVal = stEl.value;
+    stEl.innerHTML = '<option value="">-- Select State --</option>';
+    sortedStates.forEach(function(s) {
+      var o = document.createElement('option');
+      o.value = s; o.textContent = s;
+      if (s === currentVal) o.selected = true;
+      stEl.appendChild(o);
+    });
+    if (currentVal && _geo[currentVal]) populateLGA(pair.state, pair.lga);
+  });
+}
+
+function populateLGA(stateSelId, lgaSelId) {
+  var stateEl = document.getElementById(stateSelId);
+  var lgaEl   = document.getElementById(lgaSelId);
+  if (!stateEl || !lgaEl) return;
+  var state   = stateEl.value;
+  var prevLGA = lgaEl.value;
+  lgaEl.innerHTML = '<option value="">-- Select LGA --</option>';
+  if (!state || !_geo[state]) return;
+  _geo[state].slice().sort().forEach(function(l) {
+    var o = document.createElement('option');
+    o.value = l; o.textContent = l;
+    if (l === prevLGA) o.selected = true;
+    lgaEl.appendChild(o);
+  });
+}
+
+function setStateLGA(stateSelId, lgaSelId, stateVal, lgaVal) {
+  if (!stateVal) return;
+  if (!_geoReady) {
+    var waited = 0;
+    var iv = setInterval(function() {
+      waited += 200;
+      if (_geoReady) { clearInterval(iv); _doSetStateLGA(stateSelId, lgaSelId, stateVal, lgaVal); }
+      else if (waited >= 5000) clearInterval(iv);
+    }, 200);
+  } else {
+    _doSetStateLGA(stateSelId, lgaSelId, stateVal, lgaVal);
+  }
+}
+
+function _doSetStateLGA(stateSelId, lgaSelId, stateVal, lgaVal) {
+  var stEl = document.getElementById(stateSelId);
+  if (!stEl) return;
+  stEl.value = stateVal;
+  populateLGA(stateSelId, lgaSelId);
+  if (lgaVal) { var lgEl = document.getElementById(lgaSelId); if (lgEl) lgEl.value = lgaVal; }
+}
+
+function showGeoError(msg) {
+  notify('⚠ State/LGA data failed to load.', true);
+  var banner = document.getElementById('geoStatusBanner');
+  if (banner) { banner.style.display = 'block'; banner.className = 'error'; banner.textContent = '⚠ ' + msg; }
+  STATE_LGA_PAIRS.forEach(function(pair) {
+    var el = document.getElementById(pair.state);
+    if (el) el.innerHTML = '<option value="">-- State data unavailable --</option>';
+  });
+}
+
+function hideGeoError() {
+  var banner = document.getElementById('geoStatusBanner');
+  if (banner) banner.style.display = 'none';
+}
+
+// ══════════════════════════════════════════════
+//  STATE & TRACKERS
+// ══════════════════════════════════════════════
+var u = {}, _mr = null;
+var _rp = { principal:0, interestRate:0, interest:0, totalDue:0, totalRepaid:0, isMember:true };
+
+var _lastEntry = null;
+var _lastRepay = null;
+var _lastLoan  = null;
+var _bioGuard  = false;
+
+// ══════════════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════════════
+function modal(title, msg, icon, okTxt, showCan) {
+  return new Promise(function(res) {
+    _mr = res;
+    document.getElementById('mIc').innerText = icon  || 'ℹ';
+    document.getElementById('mTi').innerText = title || 'Notice';
+    document.getElementById('mMs').innerText = msg   || '';
+    document.getElementById('mOk').innerText = okTxt || 'OK';
+    document.getElementById('mCn').style.display = showCan ? 'inline-block' : 'none';
+    document.getElementById('mOv').classList.add('on');
+  });
+}
+function mRes(v) {
+  document.getElementById('mOv').classList.remove('on');
+  if (_mr) { _mr(v); _mr = null; }
+}
+function alert2(t, m, ic)   { return modal(t, m, ic || 'ℹ', 'OK', false); }
+function confirm2(t, m, ok) { return modal(t, m, '?', ok || 'Yes', true);  }
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+function ld(on, msg) {
+  var loader = document.getElementById('loader');
+  if (on) { document.getElementById('loaderMsg').innerText = msg || 'Please wait…'; loader.style.display = 'flex'; }
+  else { loader.style.display = 'none'; }
+}
+function notify(m, err) {
+  var t = document.getElementById('toast');
+  t.innerText = m;
+  t.style.background = err ? '#b71c1c' : '#1b5e20';
+  t.className = 'show';
+  setTimeout(function() { t.className = ''; }, 3100);
+}
+function tgl(id) {
+  var x = document.getElementById(id);
+  x.type = x.type === 'password' ? 'text' : 'password';
+}
+function fmt(n) { return '₦' + Number(n).toLocaleString(); }
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// skeleton placeholder while data loads in background
+function skelHtml() {
+  return '<div class="skel-wrap">' +
+    '<div class="skel-line wide"></div><div class="skel-line med"></div>' +
+    '<div class="skel-line wide"></div><div class="skel-line short"></div>' +
+    '<div class="skel-line wide"></div><div class="skel-line med"></div>' +
+    '</div>';
+}
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+var VIEWS = ['vHome','vLogin','vDash','vLoan','vBio','vEntry','vReport','vApprove','vRepay','vUpdate'];
+
+function goHome() { go('vHome'); }
+
+function go(id, isGuest) {
+  VIEWS.forEach(function(v) {
+    var el = document.getElementById(v);
+    if (el) el.style.display = 'none';
+  });
+  var target = document.getElementById(id);
+  if (target) target.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (id === 'vLoan') {
+    document.getElementById('qNm').value    = u.name || '';
+    document.getElementById('qNm').readOnly = !!u.name;
+    var dest = isGuest ? 'vHome' : 'vDash';
+    var bn = document.getElementById('lBackNav'); if (bn) bn.onclick = function() { go(dest); };
+    var bb = document.getElementById('lBackBtn'); if (bb) bb.onclick = function() { go(dest); };
+  }
+  if (id === 'vRepay') resetRepayForm();
+  if (id === 'vEntry') resetEntryForm();
+
+  var hu = document.getElementById('headerUser');
+  if (u.name && ['vHome','vLogin','vBio'].indexOf(id) === -1) {
+    hu.style.display = 'flex';
+    document.getElementById('headerName').innerText    = u.name;
+    document.getElementById('headerInitial').innerText = u.name.charAt(0).toUpperCase();
+  } else if (!u.name) {
+    hu.style.display = 'none';
+  }
+}
+
+go('vHome');
+loadGeoData();
+
+// ══════════════════════════════════════════════
+//  INSTANT-NAVIGATE WRAPPERS
+//  Each function navigates immediately (0ms delay),
+//  shows a skeleton, then fires the data fetch.
+// ══════════════════════════════════════════════
+
+// ── My Profile (was already instant; kept for parity) ──────────────────────
+// loadProfile() navigates to vUpdate inside success handler — we keep that
+// behaviour but remove any loader overlay so the tap feels instant.
+
+// ── Loan Repayment ──────────────────────────────────────────────────────────
+function goRepay() {
+  go('vRepay');   // navigate NOW — form resets inside go()
+}
+
+// ── Loan Approval ───────────────────────────────────────────────────────────
+function goLoans() {
+  go('vApprove');
+  document.getElementById('lCon').innerHTML = skelHtml();
+  _fetchLoans();
+}
+function _fetchLoans() {
+  google.script.run
+    .withSuccessHandler(function(data) {
+      if (!data.length) {
+        document.getElementById('lCon').innerHTML = '<p style="text-align:center;color:var(--muted);padding:30px;">No pending loans.</p>';
+        return;
+      }
+      document.getElementById('lCon').innerHTML = data.map(function(l) {
+        var gb = l.gApproval === 'Approved'
+          ? '<span style="color:var(--green);font-size:11px;">✓ Guarantor Approved</span>'
+          : '<span style="color:orange;font-size:11px;">⚠ Guarantor Pending</span>';
+        var sn = l.name.replace(/'/g,"\\'");
+        return '<div class="loan-card"><b style="color:var(--navy)">' + l.name + '</b> — ₦' + Number(l.amount).toLocaleString() + '<br>' +
+          '<small style="color:var(--muted)">ID: ' + l.id + ' | ' + l.duration + '</small><br>' +
+          '<small style="color:var(--muted)">Guarantor: ' + l.guarantor + '</small><br>' +
+          '<small style="color:var(--muted)">Purpose: ' + l.purpose + '</small><br>' + gb +
+          '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+          '<button class="btn btn-s btn-sm" onclick="loanAct(' + l.row + ',\'Approved\',\'' + sn + '\',' + l.amount + ')">✅ Approve</button>' +
+          '<button class="btn btn-r btn-sm" onclick="loanAct(' + l.row + ',\'Rejected\',\'' + sn + '\',' + l.amount + ')">❌ Reject</button>' +
+          '</div></div>';
+      }).join('');
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('lCon').innerHTML = '<p style="color:var(--red);padding:16px;">Error: ' + err.message + '</p>';
+    })
+    .getPendingLoans();
+}
+
+// ── Savings Summary ──────────────────────────────────────────────────────────
+function goSavRpt() {
+  go('vReport');
+  document.getElementById('rTit').innerText = 'Savings Summary';
+  document.getElementById('rCon').innerHTML = skelHtml();
+  google.script.run
+    .withSuccessHandler(function(data) {
+      var h = '<table><thead><tr><th>CCV ID</th><th>Name</th><th>Maggi</th><th>Savings</th><th>Total</th></tr></thead><tbody>';
+      data.forEach(function(r) {
+        h += '<tr><td>' + r.ccv + '</td><td>' + r.name + '</td><td>₦' + r.maggi.toLocaleString() +
+          '</td><td>₦' + r.savings.toLocaleString() + '</td><td><b>₦' + (r.maggi + r.savings).toLocaleString() + '</b></td></tr>';
+      });
+      document.getElementById('rTit').innerText = 'Global Savings Summary';
+      document.getElementById('rCon').innerHTML = h + '</tbody></table>';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('rCon').innerHTML = '<p style="color:var(--red);padding:16px;">Error: ' + err.message + '</p>';
+    })
+    .getGlobalSummary();
+}
+
+// ── Loan Requests ────────────────────────────────────────────────────────────
+function goLoanRpt() {
+  go('vReport');
+  document.getElementById('rTit').innerText = 'Loan Requests';
+  document.getElementById('rCon').innerHTML = skelHtml();
+  google.script.run
+    .withSuccessHandler(function(data) {
+      document.getElementById('rTit').innerText = 'Loan Requests Summary';
+      if (!data.length) {
+        document.getElementById('rCon').innerHTML = '<p style="text-align:center;color:var(--muted);padding:30px;">No loan records found.</p>';
+        return;
+      }
+      var h = '<table><thead><tr><th>Loan ID</th><th>Name</th><th>CCV</th><th>Date Applied</th><th>Amount</th><th>Purpose</th><th>Guarantor</th><th>Guar. Approval</th><th>Treasurer</th><th>Chairman</th></tr></thead><tbody>';
+      data.forEach(function(d) {
+        h += '<tr><td>' + d.loanId + '</td><td>' + d.name + '</td><td>' + d.ccv + '</td><td>' + d.dateApplied +
+          '</td><td>₦' + Number(d.amountReq).toLocaleString() + '</td><td>' + d.purpose + '</td><td>' + d.guarantor +
+          '</td><td>' + (d.guarApproval || 'Pending') + '</td><td>' + (d.treasStatus || 'Pending') +
+          '</td><td>' + (d.chairDecision || 'Pending') + '</td></tr>';
+      });
+      document.getElementById('rCon').innerHTML = h + '</tbody></table>';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('rCon').innerHTML = '<p style="color:var(--red);padding:16px;">Error: ' + err.message + '</p>';
+    })
+    .getLoanRequestSummary();
+}
+
+// ── Repayment Summary ────────────────────────────────────────────────────────
+function goRepayRpt() {
+  go('vReport');
+  document.getElementById('rTit').innerText = 'Repayment Summary';
+  document.getElementById('rCon').innerHTML = skelHtml();
+  google.script.run
+    .withSuccessHandler(function(data) {
+      document.getElementById('rTit').innerText = 'Loan Repayment Summary';
+      if (!data.length) {
+        document.getElementById('rCon').innerHTML = '<p style="text-align:center;color:var(--muted);padding:30px;">No repayment records found.</p>';
+        return;
+      }
+      var h = '<table><thead><tr><th>Name</th><th>Total Repaid</th><th>Balance Left</th><th>Entries</th><th>Status</th><th>Chair Decision</th></tr></thead><tbody>';
+      data.forEach(function(d) {
+        var bc = 'badge-pending';
+        if (d.status === 'Qualified')             bc = 'badge-qualified';
+        else if (d.status.startsWith('Default'))  bc = 'badge-default';
+        else if (d.status.startsWith('Paid'))     bc = 'badge-paid-def';
+        h += '<tr><td><b>' + d.name + '</b></td><td>₦' + Number(d.totalRepaid).toLocaleString() +
+          '</td><td>₦' + Number(d.balanceLeft).toLocaleString() + '</td><td style="text-align:center;">' +
+          d.entries + '</td><td><span class="badge ' + bc + '">' + d.status + '</span></td><td>' +
+          (d.chairDecision || '&mdash;') + '</td></tr>';
+      });
+      document.getElementById('rCon').innerHTML = h + '</tbody></table>';
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('rCon').innerHTML = '<p style="color:var(--red);padding:16px;">Error: ' + err.message + '</p>';
+    })
+    .getLoanRepaymentSummary();
+}
+
+// ══════════════════════════════════════════════
+//  LOGOUT
+// ══════════════════════════════════════════════
+function doLogout() {
+  u = {};
+  document.getElementById('lID').value  = '';
+  document.getElementById('lPin').value = '';
+  document.getElementById('vAdmin').style.display = 'none';
+  document.getElementById('vGuar').style.display  = 'none';
+  document.getElementById('headerUser').style.display = 'none';
+  ['bEnt','bRep','bApp','bRpt','bLnP','bRpP'].forEach(function(id) {
+    document.getElementById(id).style.display = 'none';
+  });
+  go('vHome');
+}
+
+// ══════════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════════
+function doLogin() {
+  var id  = document.getElementById('lID').value.trim();
+  var pin = document.getElementById('lPin').value.trim();
+  if (!id || !pin) { alert2('Required', 'Please enter your CCV ID and PIN.', '!'); return; }
+  ld(true, 'Signing you in…');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      ld(false);
+      if (res.status !== 'success') { alert2('Access Denied', 'Invalid CCV ID or PIN.', '✕'); return; }
+      u = res;
+      go('vDash');
+      document.getElementById('dName').innerText = u.name;
+      document.getElementById('dTag').innerText  = u.role.toUpperCase();
+      document.getElementById('vMg').innerText   = '₦' + u.maggi.toLocaleString();
+      document.getElementById('vSv').innerText   = '₦' + u.savings.toLocaleString();
+      document.getElementById('vTt').innerText   = '₦' + u.total.toLocaleString();
+      document.getElementById('headerUser').style.display = 'flex';
+      document.getElementById('headerName').innerText    = u.name;
+      document.getElementById('headerInitial').innerText = u.name.charAt(0).toUpperCase();
+
+      var r = u.role.trim();
+      var isOff = ['Admin','Chairman','Treasurer','Financial Secretary'].indexOf(r) !== -1;
+      document.getElementById('vAdmin').style.display = isOff ? 'block' : 'none';
+
+      ['bEnt','bRep','bApp','bRpt','bLnP','bRpP'].forEach(function(bid) {
+        document.getElementById(bid).style.display = 'none';
+      });
+      if (r === 'Chairman') {
+        ['bApp','bRpt','bLnP','bRpP'].forEach(function(bid) { document.getElementById(bid).style.display = 'block'; });
+      } else if (r === 'Treasurer' || r === 'Financial Secretary') {
+        ['bEnt','bRep','bRpt','bLnP','bRpP'].forEach(function(bid) { document.getElementById(bid).style.display = 'block'; });
+      } else if (r === 'Admin') {
+        ['bEnt','bRep','bApp','bRpt','bLnP','bRpP'].forEach(function(bid) { document.getElementById(bid).style.display = 'block'; });
+      }
+      loadGuar();
+    })
+    .withFailureHandler(function(err) { ld(false); alert2('Error', 'Login failed: ' + err.message, '✕'); })
+    .loginUser(id, pin);
+}
+
+// ══════════════════════════════════════════════
+//  GUARANTOR
+// ══════════════════════════════════════════════
+function loadGuar() {
+  google.script.run
+    .withSuccessHandler(function(list) {
+      var sec = document.getElementById('vGuar');
+      if (!list || !list.length) { sec.style.display = 'none'; return; }
+      sec.style.display = 'block';
+      document.getElementById('gList').innerHTML = list.map(function(p) {
+        return '<div class="gcard"><b>' + p.applicant + '</b> requests <b>₦' + Number(p.amount).toLocaleString() + '</b><br>' +
+          '<small style="color:#555">ID: ' + p.id + ' &nbsp;|&nbsp; Duration: ' + p.duration + '</small><br>' +
+          '<small style="color:#555">Purpose: ' + p.purpose + '</small><br>' +
+          '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+          '<button class="btn btn-s btn-sm" onclick="guarAct(' + p.row + ',\'Approved\',\'' + p.id + '\',\'' + p.applicant.replace(/'/g,"\\'") + '\',' + p.amount + ')">✅ Approve</button>' +
+          '<button class="btn btn-r btn-sm" onclick="guarAct(' + p.row + ',\'Declined\',\'' + p.id + '\',\'' + p.applicant.replace(/'/g,"\\'") + '\',' + p.amount + ')">❌ Decline</button>' +
+          '</div></div>';
+      }).join('');
+    })
+    .withFailureHandler(function(err) { notify('Could not load guarantor requests: ' + err.message, true); })
+    .getGuarantorPendingLoans(u.name);
+}
+
+async function guarAct(row, dec, lid, app, amt) {
+  var ok = await confirm2(dec + ' Loan?', 'You are about to ' + dec.toLowerCase() + ' the loan for ' + app + ' (₦' + Number(amt).toLocaleString() + ').\n\nAre you sure?', 'Yes, ' + dec);
+  if (!ok) return;
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r) { ld(false); notify(r); loadGuar(); })
+    .withFailureHandler(function(err) { ld(false); notify('Error: ' + err.message, true); })
+    .processGuarantorAction(row, dec, lid, app, amt);
+}
+
+// ══════════════════════════════════════════════
+//  FORGOT PIN
+// ══════════════════════════════════════════════
+function doForgot() {
+  var ccv = document.getElementById('lID').value.trim();
+  if (!ccv) { alert2('Required', 'Enter your CCV ID above first, then click Forgot PIN.', '!'); return; }
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r) { ld(false); notify(r); })
+    .withFailureHandler(function(err) { ld(false); notify('Error: ' + err.message, true); })
+    .recoverPin(ccv);
+}
+
+// ══════════════════════════════════════════════
+//  LOAN FORM
+// ══════════════════════════════════════════════
+function calcLoan() {
+  var a = Number(document.getElementById('qAmt').value) || 0;
+  document.getElementById('qInt').value = '₦' + (a * 0.05).toLocaleString();
+  document.getElementById('qNet').value = '₦' + (a * 1.05).toLocaleString();
+}
+
+function fetchG(v) {
+  if (!v.trim()) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      document.getElementById('qGuar').value = r.name;
+      document.getElementById('qGSav').value = r.name !== 'NOT FOUND' ? '₦' + r.savings : 'Not found';
+    })
+    .withFailureHandler(function(err) { notify('Guarantor lookup failed: ' + err.message, true); })
+    .fetchGuarantorData(v.trim());
+}
+
+async function subLoan() {
+  if (!document.getElementById('qTer').checked) {
+    alert2('Terms Required', 'You must accept the Terms and Conditions to proceed.', '!');
+    return;
+  }
+  var nm = document.getElementById('qNm').value.trim();
+  var pu = document.getElementById('qPur').value.trim();
+  var am = document.getElementById('qAmt').value.trim();
+  var bk = document.getElementById('qBank').value.trim();
+  var ac = document.getElementById('qAcc').value.trim();
+  var gc = document.getElementById('qGCCV').value.trim();
+  var gu = document.getElementById('qGuar').value.trim();
+
+  if (!nm || !pu || !am || !bk || !ac || !gc) {
+    alert2('Required Fields', 'Please fill all required fields before submitting.', '!');
+    return;
+  }
+  if (!gu || gu === 'NOT FOUND') {
+    alert2('Invalid Guarantor', 'Guarantor CCV ID not found. Please check and try again.', '!');
+    return;
+  }
+
+  if (_lastLoan && _lastLoan.name === nm.toUpperCase() && _lastLoan.amt === am) {
+    var proceed = await confirm2(
+      'Duplicate Application Detected',
+      'A loan application for ' + nm + ' requesting\n₦' + Number(am).toLocaleString() +
+      '\nwas already submitted this session.\n\nSubmit an additional application anyway?',
+      'Yes, Submit Again'
+    );
+    if (!proceed) return;
+  }
+
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r) {
+      ld(false);
+      _lastLoan = { name: nm.toUpperCase(), amt: am };
+      notify(r);
+      go('vDash');
+    })
+    .withFailureHandler(function(err) { ld(false); notify('Submission error: ' + err.message, true); })
+    .submitLoan({
+      name: nm, ccv: u.ccv || 'GUEST', amtReq: am, guar: gu,
+      gSav: document.getElementById('qGSav').value,
+      dur: document.getElementById('qDur').value,
+      purpose: pu, curSav: u.savings || 0, bank: bk, accNum: ac
+    });
+}
+
+// ══════════════════════════════════════════════
+//  LOAN APPROVAL (actions only — navigation handled by goLoans)
+// ══════════════════════════════════════════════
+// Legacy loadLoans() kept so existing inline button calls (loanAct -> loadLoans) still work
+function loadLoans() { goLoans(); }
+
+async function loanAct(r, s, n, a) {
+  var ok = await confirm2(s + ' Loan?', s + ' loan for ' + n + ' (₦' + Number(a).toLocaleString() + ')?\n\nThis will notify the Treasurer by email.', 'Yes, ' + s);
+  if (!ok) return;
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r2) { ld(false); notify(r2); _fetchLoans(); })
+    .withFailureHandler(function(err) { ld(false); notify('Error: ' + err.message, true); })
+    .processLoanAction(r, s, n, a);
+}
+
+// ══════════════════════════════════════════════
+//  TREASURY ENTRY
+// ══════════════════════════════════════════════
+function resetEntryForm() {
+  ['eCcv','eNm','eMg','eSv'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) { el.value = ''; el.readOnly = false; }
+  });
+  var st = document.getElementById('eCcvStatus');
+  if (st) { st.innerText = ''; st.className = 'ccv-status'; }
+  var nm = document.getElementById('eNm');
+  if (nm) nm.placeholder = 'Auto-filled on CCV match';
+}
+
+var _introTimer = null;
+function onIntroducerInput(val, nameId, statusId) {
+  nameId   = nameId   || 'bIn';
+  statusId = statusId || 'bInStatus';
+  clearTimeout(_introTimer);
+  var st = document.getElementById(statusId);
+  var nm = document.getElementById(nameId);
+  if (!val || !val.trim()) { st.innerText = ''; st.className = 'ccv-status'; nm.value = ''; return; }
+  st.className = 'ccv-status ccv-inf'; st.innerText = 'Looking up…';
+  _introTimer = setTimeout(function() {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r.name === 'NOT FOUND') {
+          st.className = 'ccv-status ccv-err'; st.innerText = '⚠ CCV not found'; nm.value = '';
+        } else {
+          st.className = 'ccv-status ccv-ok'; st.innerText = '✔ Found: ' + r.name; nm.value = r.name;
+        }
+      })
+      .withFailureHandler(function(err) { st.className = 'ccv-status ccv-err'; st.innerText = 'Lookup error: ' + err.message; })
+      .fetchIntroducerByCCV(val.trim());
+  }, 600);
+}
+
+var _entryTimer = null;
+function onEntryCCVInput(val) {
+  clearTimeout(_entryTimer);
+  var st = document.getElementById('eCcvStatus');
+  var nm = document.getElementById('eNm');
+  if (!val || !val.trim()) {
+    st.innerText = ''; st.className = 'ccv-status';
+    nm.value = ''; nm.readOnly = false; nm.placeholder = 'Auto-filled on CCV match'; return;
+  }
+  st.className = 'ccv-status ccv-inf'; st.innerText = 'Looking up CCV…';
+  _entryTimer = setTimeout(function() {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r.name === 'NOT FOUND') {
+          st.className = 'ccv-status ccv-err'; st.innerText = '⚠ CCV not found — enter name manually.';
+          nm.value = ''; nm.readOnly = false; nm.placeholder = 'Enter member name manually';
+        } else {
+          st.className = 'ccv-status ccv-ok'; st.innerText = '✔ Member found: ' + r.name;
+          nm.value = r.name; nm.readOnly = true;
+        }
+      })
+      .withFailureHandler(function(err) { st.className = 'ccv-status ccv-err'; st.innerText = 'Lookup error: ' + err.message; })
+      .getMemberNameByCCV(val.trim());
+  }, 600);
+}
+
+async function subEntry() {
+  var ccv = document.getElementById('eCcv').value.trim();
+  var nm  = document.getElementById('eNm').value.trim();
+  var mg  = document.getElementById('eMg').value.trim();
+  var sv  = document.getElementById('eSv').value.trim();
+
+  if (!ccv || !nm || !mg || !sv) {
+    alert2('Required', 'All treasury entry fields are required.', '!');
+    return;
+  }
+
+  var today = todayStr();
+  if (_lastEntry &&
+      _lastEntry.ccv === ccv.toUpperCase() &&
+      _lastEntry.maggi === mg &&
+      _lastEntry.savings === sv &&
+      _lastEntry.date === today) {
+    var proceed = await confirm2(
+      'Duplicate Entry Detected',
+      'An entry for ' + nm + ' with:\n  Maggi:   ₦' + Number(mg).toLocaleString() +
+      '\n  Savings: ₦' + Number(sv).toLocaleString() +
+      '\nwas already saved today.\n\nSave again as a new entry?',
+      'Yes, Save Again'
+    );
+    if (!proceed) return;
+  }
+
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r) {
+      ld(false);
+      _lastEntry = { ccv: ccv.toUpperCase(), maggi: mg, savings: sv, date: today };
+      notify(r);
+      resetEntryForm();
+    })
+    .withFailureHandler(function(err) { ld(false); notify('Entry error: ' + err.message, true); })
+    .submitEntry({ ccv: ccv, name: nm, maggi: mg, savings: sv });
+}
+
+// ══════════════════════════════════════════════
+//  LOAN REPAYMENT
+// ══════════════════════════════════════════════
+function resetRepayForm() {
+  var today = todayStr();
+  ['rpCCV','rpNm','rpPrincipal','rpMon','rpDis','rpPer','rpAmt','rpBal','rpTotalDue'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) { el.value = ''; el.readOnly = false; }
+  });
+  document.getElementById('rpDate').value = today;
+  document.getElementById('rpDateRepaid').value = today;
+  var st = document.getElementById('rpCCVStatus');
+  if (st) { st.innerText = ''; st.className = 'ccv-status'; }
+  document.getElementById('rpInterestBox').style.display = 'none';
+  _rp = { principal:0, interestRate:0, interest:0, totalDue:0, totalRepaid:0, isMember:true };
+}
+
+var _ccvTimer = null;
+function onCCVInput(val) {
+  clearTimeout(_ccvTimer);
+  var st = document.getElementById('rpCCVStatus');
+  if (!val || !val.trim()) {
+    st.innerText = ''; st.className = 'ccv-status';
+    document.getElementById('rpNm').readOnly = false; document.getElementById('rpNm').value = '';
+    document.getElementById('rpPrincipal').readOnly = false; document.getElementById('rpPrincipal').value = '';
+    document.getElementById('rpInterestBox').style.display = 'none';
+    _rp = { principal:0, interestRate:0, interest:0, totalDue:0, totalRepaid:0, isMember:true };
+    return;
+  }
+  st.className = 'ccv-status ccv-inf'; st.innerText = 'Looking up CCV…';
+  _ccvTimer = setTimeout(function() {
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (r.name === 'NOT FOUND') {
+          st.className = 'ccv-status ccv-err';
+          st.innerText = '⚠ CCV not found — enter name manually. (10% interest applies)';
+          document.getElementById('rpNm').readOnly = false; document.getElementById('rpNm').value = '';
+          document.getElementById('rpPrincipal').readOnly = false; document.getElementById('rpPrincipal').value = '';
+          document.getElementById('rpInterestBox').style.display = 'none';
+          _rp = { principal:0, interestRate:0.10, interest:0, totalDue:0, totalRepaid:0, isMember:false };
+        } else {
+          st.className = 'ccv-status ccv-ok';
+          st.innerText = '✔ Member found: ' + r.name + ' (5% interest)';
+          document.getElementById('rpNm').value = r.name;
+          document.getElementById('rpNm').readOnly = true;
+          _rp = { principal:r.principal, interestRate:r.interestRate, interest:r.interest,
+                  totalDue:r.totalDue, totalRepaid:r.totalRepaid, isMember:r.isMember };
+          if (r.principal > 0) {
+            document.getElementById('rpPrincipal').value = r.principal;
+            document.getElementById('rpPrincipal').readOnly = true;
+          } else {
+            document.getElementById('rpPrincipal').readOnly = false;
+            st.innerText += ' | No loan record — enter principal manually.';
+          }
+          renderInterestBox(); calcBalanceLive();
+        }
+      })
+      .withFailureHandler(function(err) { st.className = 'ccv-status ccv-err'; st.innerText = 'Lookup error: ' + err.message; })
+      .fetchPrincipalByCCV(val.trim());
+  }, 600);
+}
+
+function onNameBlur(val) {
+  if (document.getElementById('rpNm').readOnly || !val.trim()) return;
+  var pEl = document.getElementById('rpPrincipal');
+  if (pEl.value && pEl.readOnly) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      _rp.interestRate = 0.10; _rp.isMember = false; _rp.totalRepaid = r.totalRepaid;
+      if (r.principal > 0) {
+        _rp.principal = r.principal; _rp.interest = r.interest; _rp.totalDue = r.totalDue;
+        pEl.value = r.principal; pEl.readOnly = true;
+        notify('Principal auto-fetched for ' + val.trim() + ': ' + fmt(r.principal));
+        renderInterestBox(); calcBalanceLive();
+      } else {
+        pEl.readOnly = false;
+        notify('No loan record for "' + val.trim() + '". Enter principal manually.', true);
+      }
+    })
+    .withFailureHandler(function(err) { notify('Name lookup error: ' + err.message, true); })
+    .fetchPrincipalByName(val.trim());
+}
+
+function recalcInterest() {
+  var p = Number(document.getElementById('rpPrincipal').value) || 0;
+  var rate = _rp.interestRate || 0.10;
+  _rp.principal = p;
+  _rp.interest  = Math.round(p * rate * 100) / 100;
+  _rp.totalDue  = Math.round(p * (1 + rate) * 100) / 100;
+  renderInterestBox(); calcBalanceLive();
+}
+
+function renderInterestBox() {
+  var box = document.getElementById('rpInterestBox');
+  if (_rp.totalDue <= 0) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.className = 'interest-box ' + (_rp.isMember ? 'member' : 'nonmember');
+  document.getElementById('rpRateTag').innerText       = _rp.isMember ? '5% Interest — Member Rate' : '10% Interest — Non-Member Rate';
+  document.getElementById('ibPrincipal').innerText     = fmt(_rp.principal);
+  document.getElementById('ibInterest').innerText      = fmt(_rp.interest);
+  document.getElementById('ibTotalDue').innerText      = fmt(_rp.totalDue);
+  document.getElementById('ibAlreadyRepaid').innerText = fmt(_rp.totalRepaid);
+}
+
+function calcBalanceLive() {
+  var thisPayment = Number(document.getElementById('rpAmt').value) || 0;
+  var totalDue = _rp.totalDue;
+  if (totalDue <= 0) {
+    document.getElementById('rpBal').value = '';
+    document.getElementById('rpTotalDue').value = '';
+    var be = document.getElementById('ibBalanceLeft'); if (be) be.innerText = '—';
+    return;
+  }
+  var balance = Math.max(0, totalDue - _rp.totalRepaid - thisPayment);
+  document.getElementById('rpBal').value = balance;
+  document.getElementById('rpTotalDue').value = totalDue;
+  var balEl = document.getElementById('ibBalanceLeft');
+  if (balEl) { balEl.innerText = fmt(balance); balEl.style.color = balance === 0 ? '#1b5e20' : '#e65100'; }
+}
+
+async function subRepay() {
+  var nm  = document.getElementById('rpNm').value.trim();
+  var mn  = document.getElementById('rpMon').value;
+  var di  = document.getElementById('rpDis').value;
+  var pr  = document.getElementById('rpPer').value.trim();
+  var amt = document.getElementById('rpAmt').value.trim();
+  var dtr = document.getElementById('rpDateRepaid').value;
+  var dtx = document.getElementById('rpDate').value;
+  var pit = document.getElementById('rpPrincipal').value.trim();
+  var bal = document.getElementById('rpBal').value;
+  var td  = document.getElementById('rpTotalDue').value;
+
+  if (!nm || !mn || !di || !pr || !amt || !dtr || !dtx) {
+    alert2('Required Fields', 'Please fill all required fields before submitting.', '!');
+    return;
+  }
+  if (!pit) {
+    alert2('Principal Missing', 'Please enter or fetch the Principal Amount Received before submitting.', '!');
+    return;
+  }
+
+  if (_lastRepay &&
+      _lastRepay.name === nm.toUpperCase() &&
+      _lastRepay.amt  === amt &&
+      _lastRepay.date === dtx) {
+    var proceed = await confirm2(
+      'Duplicate Repayment Detected',
+      'A repayment of ₦' + Number(amt).toLocaleString() + ' for ' + nm +
+      ' was already recorded on ' + dtx + '.\n\nSave this as an additional entry?',
+      'Yes, Save Again'
+    );
+    if (!proceed) return;
+  }
+
+function _doSubmitRepayment(overrideConflict) {
+    ld(true);
+    google.script.run
+      .withSuccessHandler(function(r) {
+        ld(false);
+        if (r && r.indexOf('CONFLICT:') === 0) {
+          var payload = {};
+          try { payload = JSON.parse(r.replace('CONFLICT:', '')); } catch(e) {}
+          var msg =
+            'This borrower has another active loan that has not been fully repaid:\n\n' +
+            '  Loan ID:      ' + (payload.loanId    || '\u2014') + '\n' +
+            '  Amount:       \u20a6' + Number(payload.amountReq   || 0).toLocaleString() + '\n' +
+            '  Balance Left: \u20a6' + Number(payload.balanceLeft || 0).toLocaleString() + '\n\n' +
+            'The group\'s rule does not allow a new loan while a previous one is unpaid.\n\n' +
+            'Do you want to override and save this repayment anyway?';
+          confirm2('\u26a0 Active Loan Conflict', msg, 'Yes, Override & Save')
+            .then(function(ok) {
+              if (ok) _doSubmitRepayment(true);
+            });
+          return;
+        }
+        _lastRepay = { name: nm.toUpperCase(), amt: amt, date: dtx };
+        notify(r);
+        go('vDash');
+      })
+      .withFailureHandler(function(err) {
+        ld(false);
+        notify('Repayment error: ' + err.message, true);
+      })
+      .submitRepayment({
+        name: nm, mon: mn, dis: di, per: pr, amt: amt,
+        bal: Number(bal) || 0, dateRepaid: dtr, txDate: dtx,
+        principalAmt: pit, totalDue: Number(td) || 0,
+        isDefault: false, overrideConflict: overrideConflict || false
+      });
+  }
+
+  _doSubmitRepayment(false);
+}
+
+// ══════════════════════════════════════════════
+//  EMAIL RECEIPT
+// ══════════════════════════════════════════════
+function sendStatement() {
+  if (!u.email) { alert2('No Email', 'No email address found on your account.', '!'); return; }
+  ld(true, 'Sending email…');
+  google.script.run
+    .withSuccessHandler(function(r) { ld(false); notify(r); })
+    .withFailureHandler(function(err) { ld(false); notify('Email error: ' + err.message, true); })
+    .emailUserSummary(u);
+}
+
+// ══════════════════════════════════════════════
+//  NEW REGISTRATION
+// ══════════════════════════════════════════════
+function subBio() {
+  if (_bioGuard) {
+    alert2('Please Wait', 'Your registration is already being processed.', '⏳');
+    return;
+  }
+  if (!_geoReady) {
+    alert2('State Data Not Ready', 'State and LGA data is still loading. Please wait a moment and try again.', '⏳');
+    return;
+  }
+
+  function fmtDOB(val) {
+    if (!val) return '';
+    var parts = val.split('-');
+    return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : val;
+  }
+
+  var f = {
+    name:    document.getElementById('bNm').value.trim(),
+    gender:  document.getElementById('bGn').value,
+    dob:     fmtDOB(document.getElementById('bDb').value),
+    occ:     document.getElementById('bOc').value,
+    ccv:     document.getElementById('bCv').value.trim().toUpperCase(),
+    pin:     '',
+    phone:   document.getElementById('bPh').value.trim(),
+    email:   document.getElementById('bEm').value.trim(),
+    state:   document.getElementById('bSt').value.trim(),
+    lga:     document.getElementById('bLg').value.trim(),
+    address: document.getElementById('bAd').value.trim(),
+    nok:     document.getElementById('bNk').value.trim(),
+    nokP:    document.getElementById('bNp').value.trim(),
+    rel:     document.getElementById('bRl').value.trim(),
+    state2:  document.getElementById('bS2').value.trim(),
+    lga2:    document.getElementById('bL2').value.trim(),
+    intro:   document.getElementById('bIn').value.trim()
+  };
+
+  var req = ['name','gender','dob','occ','ccv','phone','email','state','lga','address','nok','nokP','rel','state2','lga2'];
+  if (req.some(function(k) { return !f[k]; })) {
+    alert2('Required Fields', 'Please fill all required fields marked *.', '!');
+    return;
+  }
+
+  _bioGuard = true;
+  ld(true);
+
+  google.script.run
+    .withSuccessHandler(function(dup) {
+      if (dup) {
+        _bioGuard = false;
+        ld(false);
+        alert2(
+          'CCV Already Registered',
+          'CCV ID "' + f.ccv + '" is already in the system.\n\n' +
+          'If you are an existing member, log in and use UPDATE MY PROFILE.\n\n' +
+          'If this is a data entry error, correct the CCV and try again.',
+          '🚫'
+        );
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(r) {
+          _bioGuard = false;
+          ld(false);
+          notify(r);
+          if (!r.startsWith('DUPLICATE')) go('vLogin');
+        })
+        .withFailureHandler(function(err) {
+          _bioGuard = false;
+          ld(false);
+          notify('Registration error: ' + err.message, true);
+        })
+        .submitNewBiodata(f);
+    })
+    .withFailureHandler(function(err) {
+      _bioGuard = false;
+      ld(false);
+      notify('Check error: ' + err.message, true);
+    })
+    .checkDuplicateCCV(f.ccv);
+}
+
+// ══════════════════════════════════════════════
+//  UPDATE PROFILE
+// ══════════════════════════════════════════════
+function loadProfile() {
+  // Navigate to the update page immediately, show a loading indicator inline
+  go('vUpdate');
+  // Disable the save button while data loads
+  var saveBtn = document.querySelector('#vUpdate .btn-p');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.style.opacity = '0.5'; }
+
+  google.script.run
+    .withSuccessHandler(function(b) {
+      // Re-enable save button
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.style.opacity = ''; }
+      if (!b) { alert2('Not Found', 'Your profile could not be found.', '!'); return; }
+
+      function parseDOBToISO(raw) {
+        if (!raw) return '';
+        var parts = raw.split('/');
+        return parts.length === 3 ? parts[2] + '-' + parts[1] + '-' + parts[0] : raw;
+      }
+
+      try { document.getElementById('uNm').value = b.name    || ''; } catch(e) {}
+      try { document.getElementById('uGn').value = b.gender  || ''; } catch(e) {}
+      try { document.getElementById('uDb').value = parseDOBToISO(b.dob); } catch(e) {}
+      try {
+        var uOcEl = document.getElementById('uOc');
+        if (uOcEl) {
+          uOcEl.value = b.occ || '';
+          if (b.occ && uOcEl.value !== b.occ) {
+            var opt = document.createElement('option');
+            opt.value = b.occ; opt.textContent = b.occ; opt.selected = true;
+            uOcEl.appendChild(opt);
+          }
+        }
+      } catch(e) {}
+      try { document.getElementById('uPh').value = b.phone   || ''; } catch(e) {}
+      try { document.getElementById('uEm').value = b.email   || ''; } catch(e) {}
+      setStateLGA('uSt','uLg', b.state || '', b.lga || '');
+      try { document.getElementById('uAd').value = b.address || ''; } catch(e) {}
+      try { document.getElementById('uNk').value = b.nok     || ''; } catch(e) {}
+      try { document.getElementById('uNp').value = b.nokP    || ''; } catch(e) {}
+      setStateLGA('uS2','uL2', b.state2 || '', b.lga2 || '');
+      try { document.getElementById('uIn').value = b.intro   || ''; } catch(e) {}
+    })
+    .withFailureHandler(function(err) {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.style.opacity = ''; }
+      alert2('Profile Error', 'Could not load your profile.\n\n' + err.message, '!');
+    })
+    .getMemberBiodata(u.ccv);
+}
+
+function subUpdate() {
+  function fmtDOB(val) {
+    if (!val) return '';
+    var parts = val.split('-');
+    return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : val;
+  }
+  var nm = document.getElementById('uNm').value.trim();
+  if (!nm) { alert2('Required', 'Full name is required.', '!'); return; }
+  ld(true);
+  google.script.run
+    .withSuccessHandler(function(r) {
+      ld(false);
+      if (r && r.startsWith('ERROR')) { notify(r, true); return; }
+      notify(r);
+      u.name = nm;
+      document.getElementById('dName').innerText = nm;
+      document.getElementById('headerName').innerText = nm;
+      document.getElementById('headerInitial').innerText = nm.charAt(0).toUpperCase();
+      go('vDash');
+    })
+    .withFailureHandler(function(err) { ld(false); notify('Update failed: ' + err.message, true); })
+    .updateBiodata({
+      ccv:     u.ccv,
+      name:    nm,
+      gender:  document.getElementById('uGn').value,
+      dob:     fmtDOB(document.getElementById('uDb').value),
+      occ:     document.getElementById('uOc').value,
+      phone:   document.getElementById('uPh').value.trim(),
+      email:   document.getElementById('uEm').value.trim(),
+      state:   document.getElementById('uSt').value.trim(),
+      lga:     document.getElementById('uLg').value.trim(),
+      address: document.getElementById('uAd').value.trim(),
+      nok:     document.getElementById('uNk').value.trim(),
+      nokP:    document.getElementById('uNp').value.trim(),
+      rel:     document.getElementById('uRl') ? document.getElementById('uRl').value.trim() : '',
+      state2:  document.getElementById('uS2').value.trim(),
+      lga2:    document.getElementById('uL2').value.trim(),
+      intro:   document.getElementById('uIn').value.trim()
+    });
+}
+
+// Legacy report functions (keep names for safety; they now delegate to instant wrappers)
+function loadSavRpt()   { goSavRpt();   }
+function loadLoanRpt()  { goLoanRpt();  }
+function loadRepayRpt() { goRepayRpt(); }
+</script>
+</body>
+</html>
